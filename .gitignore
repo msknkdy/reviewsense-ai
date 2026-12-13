@@ -1,0 +1,16 @@
+# Model weights are large (~400 MB) - not uploaded to GitHub
+reviewsense-model/
+checkpoints/
+*.safetensors
+*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# System
+.DS_Store
+.streamlit/secrets.toml
