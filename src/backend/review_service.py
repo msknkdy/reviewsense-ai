@@ -5,17 +5,22 @@ Reads and validates review CSV files.
 import pandas as pd
 
 REQUIRED_COLUMNS = ("urun", "yorum")
+COLUMN_ALIASES = {"ürün": "urun", "product": "urun", "review": "yorum", "comment": "yorum"}
 
 
 class InvalidReviewFileError(ValueError):
-    """Raised when a CSV file does not have the expected columns."""
+    """Raised when a CSV file cannot be read or does not have the expected columns."""
 
 
 def load_reviews(source) -> pd.DataFrame:
     """Read a CSV (file path or uploaded file) and return a clean DataFrame with urun / yorum columns."""
-    df = pd.read_csv(source)
+    try:
+        df = pd.read_csv(source)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as e:
+        raise InvalidReviewFileError(f"Could not read the CSV file: {e}") from e
 
     df.columns = [str(c).strip().lower() for c in df.columns]
+    df = df.rename(columns=COLUMN_ALIASES)
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
     if missing:
         raise InvalidReviewFileError(f"Missing column(s): {', '.join(missing)}. Expected: urun, yorum")
