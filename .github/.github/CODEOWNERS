@@ -1,0 +1,15 @@
+# Code owners: when a file changes, its owners are automatically requested for review.
+# Line format: <path> <@github-username> ...
+
+# Default owner: project lead (setup, docs and anything not listed below)
+*                 @msknkdy
+
+# Core: model training, text processing and review analysis
+/src/core/        @msknkdy
+/data/            @msknkdy
+
+# Backend: model service and review service
+/src/backend/     @UmutOZCN
+
+# Frontend: Streamlit page and UI components
+/src/frontend/    @Azraerbass
