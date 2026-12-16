@@ -1,0 +1,53 @@
+"""
+Core - review analysis.
+- Positive review ratio (using the trained model)
+- Aspect-based pros / cons (keywords + clause-level sentiment)
+"""
+from collections import defaultdict
+
+from core.text_utils import find_aspects, split_clauses, tr_lower
+
+ADV_THRESHOLD = 0.70   # positive share at or above this -> pro
+DIS_THRESHOLD = 0.50   # positive share below this -> con
+MIN_MENTIONS = 3       # minimum number of clauses an aspect must appear in to be considered
+
+
+def analyze_product(reviews: list[str], classify) -> dict:
+    """
+    Analyze all reviews of one product.
+    classify: function mapping list[str] -> list[int] (1=positive, 0=negative).
+    """
+    reviews = [r for r in reviews if isinstance(r, str) and r.strip()]
+    labels = classify([tr_lower(r) for r in reviews])
+    pos_ratio = sum(labels) / len(labels) if labels else 0.0
+
+    # Aspect-based: classify each clause separately
+    clause_aspects = []
+    for r in reviews:
+        for c in split_clauses(r):
+            asp = find_aspects(c)
+            if asp:
+                clause_aspects.append((c, asp))
+
+    stats = defaultdict(lambda: [0, 0])  # aspect -> [positive, total]
+    if clause_aspects:
+        clause_labels = classify([c for c, _ in clause_aspects])
+        for (_, asp), lab in zip(clause_aspects, clause_labels):
+            for a in asp:
+                stats[a][0] += lab
+                stats[a][1] += 1
+
+    aspect_scores = {a: p / t for a, (p, t) in stats.items() if t >= MIN_MENTIONS}
+    advantages = sorted([a for a, s in aspect_scores.items() if s >= ADV_THRESHOLD],
+                        key=lambda a: -aspect_scores[a])
+    disadvantages = sorted([a for a, s in aspect_scores.items() if s < DIS_THRESHOLD],
+                           key=lambda a: aspect_scores[a])
+
+    return {
+        "n": len(reviews),
+        "pos_ratio": pos_ratio,
+        "aspect_scores": aspect_scores,
+        "aspect_counts": {a: t for a, (_, t) in stats.items()},
+        "advantages": advantages,
+        "disadvantages": disadvantages,
+    }
