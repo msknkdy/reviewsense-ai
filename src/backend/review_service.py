@@ -1,8 +1,10 @@
 """
 Backend - review service.
-Reads and validates review CSV files.
+Reads and validates review CSV files and runs the analysis for two products.
 """
 import pandas as pd
+
+from core.analyzer import analyze_product, compare_report
 
 REQUIRED_COLUMNS = ("urun", "yorum")
 COLUMN_ALIASES = {"ürün": "urun", "product": "urun", "review": "yorum", "comment": "yorum"}
@@ -35,3 +37,10 @@ def load_reviews(source) -> pd.DataFrame:
 def list_products(df: pd.DataFrame) -> list[str]:
     """Product names in the order they first appear in the file."""
     return df["urun"].drop_duplicates().tolist()
+
+
+def compare_products(df: pd.DataFrame, product_a: str, product_b: str, classify) -> dict:
+    """Analyze two products and build the comparison report."""
+    res_a = analyze_product(df.loc[df["urun"] == product_a, "yorum"].tolist(), classify)
+    res_b = analyze_product(df.loc[df["urun"] == product_b, "yorum"].tolist(), classify)
+    return {"a": res_a, "b": res_b, "report": compare_report(product_a, res_a, product_b, res_b)}
