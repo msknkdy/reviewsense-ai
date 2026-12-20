@@ -11,7 +11,7 @@ Output: ./reviewsense-model folder (used by the backend model service).
 import numpy as np
 import torch
 from datasets import load_dataset
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, classification_report, f1_score, recall_score
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -78,7 +78,11 @@ class WeightedTrainer(Trainer):
 def compute_metrics(eval_pred):
     logits, labels = eval_pred
     preds = np.argmax(logits, axis=-1)
-    return {"accuracy": accuracy_score(labels, preds)}
+    return {
+        "accuracy": accuracy_score(labels, preds),
+        "macro_f1": f1_score(labels, preds, average="macro"),
+        "negatif_recall": recall_score(labels, preds, pos_label=0),
+    }
 
 
 # 10% of training steps as warmup (works on both transformers 4.x and 5.x)
@@ -95,7 +99,7 @@ args = TrainingArguments(
     eval_strategy="epoch",
     save_strategy="epoch",
     load_best_model_at_end=True,
-    metric_for_best_model="accuracy",
+    metric_for_best_model="macro_f1",  # not accuracy! it is misleading on imbalanced data
     save_total_limit=1,
     fp16=torch.cuda.is_available(),
     logging_steps=100,
@@ -113,6 +117,17 @@ trainer = WeightedTrainer(
 )
 
 trainer.train()
+
+# ---------------- Test ----------------
+pred = trainer.predict(test_tok)
+y_pred = np.argmax(pred.predictions, axis=-1)
+print("\n===== TEST RESULTS (add these to the report) =====")
+print(classification_report(pred.label_ids, y_pred, target_names=["negatif", "pozitif"], digits=4))
+
+# Reference: a dummy model that predicts "positive" for everything
+baseline = np.ones_like(pred.label_ids)
+print(f"Baseline (always positive) accuracy: {accuracy_score(pred.label_ids, baseline):.4f} "
+      f"| macro-F1: {f1_score(pred.label_ids, baseline, average='macro'):.4f}")
 
 trainer.save_model(OUTPUT_DIR)
 tokenizer.save_pretrained(OUTPUT_DIR)
