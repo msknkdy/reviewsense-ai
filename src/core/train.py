@@ -11,7 +11,7 @@ Output: ./reviewsense-model folder (used by the backend model service).
 import numpy as np
 import torch
 from datasets import load_dataset
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, classification_report, f1_score, recall_score
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -78,7 +78,11 @@ class WeightedTrainer(Trainer):
 def compute_metrics(eval_pred):
     logits, labels = eval_pred
     preds = np.argmax(logits, axis=-1)
-    return {"accuracy": accuracy_score(labels, preds)}
+    return {
+        "accuracy": accuracy_score(labels, preds),
+        "macro_f1": f1_score(labels, preds, average="macro"),
+        "negatif_recall": recall_score(labels, preds, pos_label=0),
+    }
 
 
 # 10% of training steps as warmup (works on both transformers 4.x and 5.x)
@@ -95,25 +99,4 @@ args = TrainingArguments(
     eval_strategy="epoch",
     save_strategy="epoch",
     load_best_model_at_end=True,
-    metric_for_best_model="accuracy",
-    save_total_limit=1,
-    fp16=torch.cuda.is_available(),
-    logging_steps=100,
-    report_to="none",
-    seed=SEED,
-)
-
-trainer = WeightedTrainer(
-    model=model,
-    args=args,
-    train_dataset=train_tok,
-    eval_dataset=val_tok,
-    data_collator=DataCollatorWithPadding(tokenizer),
-    compute_metrics=compute_metrics,
-)
-
-trainer.train()
-
-trainer.save_model(OUTPUT_DIR)
-tokenizer.save_pretrained(OUTPUT_DIR)
-print(f"\nModel saved: ./{OUTPUT_DIR}")
+    metric_for_best_model="macro_f1",  # not accuracy! it
