@@ -2,6 +2,7 @@
 Core - review analysis.
 - Positive review ratio (using the trained model)
 - Aspect-based pros / cons (keywords + clause-level sentiment)
+- Complaint analysis: which topics the negative clauses focus on + example complaints
 - Comparison report for two products (rule-based)
 """
 from collections import defaultdict
@@ -31,12 +32,24 @@ def analyze_product(reviews: list[str], classify) -> dict:
                 clause_aspects.append((c, asp))
 
     stats = defaultdict(lambda: [0, 0])  # aspect -> [positive, total]
+    complaints = defaultdict(list)       # aspect -> negative clauses (complaint analysis)
     if clause_aspects:
         clause_labels = classify([c for c, _ in clause_aspects])
-        for (_, asp), lab in zip(clause_aspects, clause_labels):
+        for (clause, asp), lab in zip(clause_aspects, clause_labels):
             for a in asp:
                 stats[a][0] += lab
                 stats[a][1] += 1
+                if lab == 0:
+                    complaints[a].append(clause)
+
+    total_complaints = sum(len(v) for v in complaints.values())
+    complaint_summary = sorted(
+        [
+            {"konu": a, "adet": len(cl), "pay": len(cl) / total_complaints, "ornekler": cl[:3]}
+            for a, cl in complaints.items()
+        ],
+        key=lambda x: -x["adet"],
+    )
 
     aspect_scores = {a: p / t for a, (p, t) in stats.items() if t >= MIN_MENTIONS}
     advantages = sorted([a for a, s in aspect_scores.items() if s >= ADV_THRESHOLD],
@@ -51,6 +64,8 @@ def analyze_product(reviews: list[str], classify) -> dict:
         "aspect_counts": {a: t for a, (_, t) in stats.items()},
         "advantages": advantages,
         "disadvantages": disadvantages,
+        "complaints": complaint_summary,  # most complained-about topics + example sentences
+        "negative_reviews": [r for r, lab in zip(reviews, labels) if lab == 0],
     }
 
 
