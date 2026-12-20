@@ -99,4 +99,36 @@ args = TrainingArguments(
     eval_strategy="epoch",
     save_strategy="epoch",
     load_best_model_at_end=True,
-    metric_for_best_model="macro_f1",  # not accuracy! it
+    metric_for_best_model="macro_f1",  # not accuracy! it is misleading on imbalanced data
+    save_total_limit=1,
+    fp16=torch.cuda.is_available(),
+    logging_steps=100,
+    report_to="none",
+    seed=SEED,
+)
+
+trainer = WeightedTrainer(
+    model=model,
+    args=args,
+    train_dataset=train_tok,
+    eval_dataset=val_tok,
+    data_collator=DataCollatorWithPadding(tokenizer),
+    compute_metrics=compute_metrics,
+)
+
+trainer.train()
+
+# ---------------- Test ----------------
+pred = trainer.predict(test_tok)
+y_pred = np.argmax(pred.predictions, axis=-1)
+print("\n===== TEST RESULTS (add these to the report) =====")
+print(classification_report(pred.label_ids, y_pred, target_names=["negatif", "pozitif"], digits=4))
+
+# Reference: a dummy model that predicts "positive" for everything
+baseline = np.ones_like(pred.label_ids)
+print(f"Baseline (always positive) accuracy: {accuracy_score(pred.label_ids, baseline):.4f} "
+      f"| macro-F1: {f1_score(pred.label_ids, baseline, average='macro'):.4f}")
+
+trainer.save_model(OUTPUT_DIR)
+tokenizer.save_pretrained(OUTPUT_DIR)
+print(f"\nModel saved: ./{OUTPUT_DIR}")
