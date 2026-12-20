@@ -11,13 +11,22 @@ sys.path.insert(0, str(ROOT / "src"))        # make core/, backend/ and frontend
 
 import streamlit as st  # noqa: E402
 
-from backend.review_service import InvalidReviewFileError, list_products, load_reviews  # noqa: E402
+from backend.model_service import ModelNotFoundError, load_classifier  # noqa: E402
+from backend.review_service import (  # noqa: E402
+    InvalidReviewFileError, compare_products, list_products, load_reviews)
+from frontend import components as ui  # noqa: E402
 
+MODEL_DIR = ROOT / "reviewsense-model"
 SAMPLE_CSV = ROOT / "data" / "ornek_yorumlar.csv"
 
 st.set_page_config(page_title="ReviewSense AI", page_icon="🛍️", layout="centered")
 st.title("🛍️ ReviewSense AI")
 st.caption("AI-Powered Shopping Assistant")
+
+
+@st.cache_resource
+def get_classifier():
+    return load_classifier(MODEL_DIR)
 
 
 # --------- Data input ---------
@@ -42,3 +51,22 @@ name_b = col_b.selectbox("2. ürün", products, index=1)
 if name_a == name_b:
     st.warning("Karşılaştırma için iki farklı ürün seçin.")
     st.stop()
+
+# --------- Analysis ---------
+try:
+    classify = get_classifier()
+except ModelNotFoundError:
+    st.error("Model bulunamadı. Önce src/core/train.py ile modeli eğitin ve "
+             "reviewsense-model klasörünü proje kök klasörüne koyun.")
+    st.stop()
+
+with st.spinner("Yorumlar analiz ediliyor..."):
+    result = compare_products(df, name_a, name_b, classify)
+res_a, res_b = result["a"], result["b"]
+
+# --------- Product cards and report ---------
+st.divider()
+for col, name, res in zip(st.columns(2), [name_a, name_b], [res_a, res_b]):
+    with col:
+        ui.product_card(name, res)
+ui.comparison_report(result["report"])
