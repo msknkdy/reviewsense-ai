@@ -2,6 +2,7 @@
 Core - review analysis.
 - Positive review ratio (using the trained model)
 - Aspect-based pros / cons (keywords + clause-level sentiment)
+- Comparison report for two products (rule-based)
 """
 from collections import defaultdict
 
@@ -51,3 +52,31 @@ def analyze_product(reviews: list[str], classify) -> dict:
         "advantages": advantages,
         "disadvantages": disadvantages,
     }
+
+
+def compare_report(name_a: str, res_a: dict, name_b: str, res_b: dict) -> str:
+    """Rule-based comparison text. Alternatively, the results can be passed to an LLM to write this text."""
+    a_better, b_better = [], []
+    for asp in sorted(set(res_a["aspect_scores"]) & set(res_b["aspect_scores"])):
+        diff = res_a["aspect_scores"][asp] - res_b["aspect_scores"][asp]
+        if diff >= 0.10:
+            a_better.append(asp.lower())
+        elif diff <= -0.10:
+            b_better.append(asp.lower())
+
+    parts = []
+    if a_better and b_better:
+        parts.append(f"{', '.join(a_better).capitalize()} senin için önemliyse {name_a}, "
+                     f"{', '.join(b_better)} daha önemliyse {name_b} daha uygun olabilir.")
+    elif a_better:
+        parts.append(f"{name_a}; {', '.join(a_better)} konularında kullanıcılar tarafından daha olumlu değerlendiriliyor.")
+    elif b_better:
+        parts.append(f"{name_b}; {', '.join(b_better)} konularında kullanıcılar tarafından daha olumlu değerlendiriliyor.")
+    else:
+        parts.append("İki ürün ortak özelliklerde birbirine yakın değerlendiriliyor.")
+
+    diff_total = res_a["pos_ratio"] - res_b["pos_ratio"]
+    if abs(diff_total) >= 0.05:
+        better = name_a if diff_total > 0 else name_b
+        parts.append(f"Genel memnuniyette {better} önde (%{res_a['pos_ratio']*100:.0f} vs %{res_b['pos_ratio']*100:.0f}).")
+    return " ".join(parts)
