@@ -22,6 +22,7 @@ from transformers import (
 
 # ---------------- Settings ----------------
 MODEL_NAME = "dbmdz/bert-base-turkish-uncased"  # data is all lowercase -> an uncased model fits
+MODEL_REVISION = "refs/pr/1"  # safetensors weights; main only has a legacy .bin that PyTorch >= 2.6 refuses to load
 OUTPUT_DIR = "reviewsense-model"
 MAX_LEN = 128
 TRAIN_LIMIT = 60_000   # Subset for quick experiments. Set to None to use all data (165k, ~3x slower).
@@ -58,6 +59,7 @@ test_tok = test_ds.map(tokenize, batched=True, remove_columns=["text"])
 # ---------------- Model ----------------
 model = AutoModelForSequenceClassification.from_pretrained(
     MODEL_NAME,
+    revision=MODEL_REVISION,
     num_labels=2,
     id2label={0: "negatif", 1: "pozitif"},
     label2id={"negatif": 0, "pozitif": 1},
