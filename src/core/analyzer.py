@@ -69,6 +69,11 @@ def analyze_product(reviews: list[str], classify) -> dict:
     }
 
 
+def _join(items: list[str]) -> str:
+    """["camera"] -> "camera", ["battery", "price"] -> "battery and price"."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def compare_report(name_a: str, res_a: dict, name_b: str, res_b: dict) -> str:
     """Rule-based comparison text. Alternatively, the results can be passed to an LLM to write this text."""
     a_better, b_better = [], []
@@ -81,17 +86,19 @@ def compare_report(name_a: str, res_a: dict, name_b: str, res_b: dict) -> str:
 
     parts = []
     if a_better and b_better:
-        parts.append(f"{', '.join(a_better).capitalize()} senin için önemliyse {name_a}, "
-                     f"{', '.join(b_better)} daha önemliyse {name_b} daha uygun olabilir.")
+        verb_a = "matters" if len(a_better) == 1 else "matter"
+        verb_b = "matters" if len(b_better) == 1 else "matter"
+        parts.append(f"If {_join(a_better)} {verb_a} most to you, {name_a} may be the better choice; "
+                     f"if {_join(b_better)} {verb_b} more, choose {name_b}.")
     elif a_better:
-        parts.append(f"{name_a}; {', '.join(a_better)} konularında kullanıcılar tarafından daha olumlu değerlendiriliyor.")
+        parts.append(f"Users rate {name_a} more positively on {_join(a_better)}.")
     elif b_better:
-        parts.append(f"{name_b}; {', '.join(b_better)} konularında kullanıcılar tarafından daha olumlu değerlendiriliyor.")
+        parts.append(f"Users rate {name_b} more positively on {_join(b_better)}.")
     else:
-        parts.append("İki ürün ortak özelliklerde birbirine yakın değerlendiriliyor.")
+        parts.append("Both products are rated similarly on the aspects they share.")
 
     diff_total = res_a["pos_ratio"] - res_b["pos_ratio"]
     if abs(diff_total) >= 0.05:
         better = name_a if diff_total > 0 else name_b
-        parts.append(f"Genel memnuniyette {better} önde (%{res_a['pos_ratio']*100:.0f} vs %{res_b['pos_ratio']*100:.0f}).")
+        parts.append(f"Overall satisfaction is higher for {better} ({res_a['pos_ratio']*100:.0f}% vs {res_b['pos_ratio']*100:.0f}%).")
     return " ".join(parts)
