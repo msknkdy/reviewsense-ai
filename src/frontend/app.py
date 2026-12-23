@@ -70,3 +70,15 @@ for col, name, res in zip(st.columns(2), [name_a, name_b], [res_a, res_b]):
     with col:
         ui.product_card(name, res)
 ui.comparison_report(result["report"])
+
+# --------- Complaint analysis ---------
+st.divider()
+st.subheader("🔍 Şikâyet Analizi")
+for col, name, res in zip(st.columns(2), [name_a, name_b], [res_a, res_b]):
+    with col:
+        ui.complaint_section(name, res)
+
+# --------- Comparison charts ---------
+st.divider()
+ui.ratio_chart(name_a, res_a, name_b, res_b)
+ui.aspect_chart(name_a, res_a, name_b, res_b)
