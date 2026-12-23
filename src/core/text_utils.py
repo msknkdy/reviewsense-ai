@@ -6,16 +6,16 @@ Core - text utilities for Turkish product reviews.
 """
 import re
 
-# Aspect -> keywords for phones. Change this dictionary for other product categories.
+# Aspect (English display name) -> Turkish keywords for phones. Change this dictionary for other product categories.
 ASPECTS = {
-    "Kamera": ["kamera", "fotoğraf", "foto", "çekim", "selfie", "zoom"],
-    "Batarya": ["batarya", "pil", "şarj"],
-    "Ekran": ["ekran", "parlaklık", "çözünürlük"],
-    "Performans": ["performans", "hızlı", "yavaş", "kasma", "kasıyor", "donma", "donuyor", "işlemci", "oyun"],
-    "Fiyat": ["fiyat", "pahalı", "ucuz", "fiyat performans", "parasına"],
-    "Ses": ["ses", "hoparlör", "kulaklık"],
-    "Tasarım": ["tasarım", "şık", "hafif", "ağır", "kasa", "renk"],
-    "Düşük ışık": ["gece", "düşük ışık", "karanlık", "loş"],
+    "Camera": ["kamera", "fotoğraf", "foto", "çekim", "selfie", "zoom"],
+    "Battery": ["batarya", "pil", "şarj"],
+    "Screen": ["ekran", "parlaklık", "çözünürlük"],
+    "Performance": ["performans", "hızlı", "yavaş", "kasma", "kasıyor", "donma", "donuyor", "işlemci", "oyun"],
+    "Price": ["fiyat", "pahalı", "ucuz", "fiyat performans", "parasına"],
+    "Sound": ["ses", "hoparlör", "kulaklık"],
+    "Design": ["tasarım", "şık", "hafif", "ağır", "kasa", "renk"],
+    "Low light": ["gece", "düşük ışık", "karanlık", "loş"],
 }
 
 # "kamera iyi ama batarya kötü" (camera good but battery bad) -> two separate clauses
