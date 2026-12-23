@@ -1,4 +1,3 @@
-
 """
 ReviewSense AI - Streamlit app (frontend).
 Run from the project root:  streamlit run src/frontend/app.py
@@ -30,37 +29,37 @@ def get_classifier():
 
 
 # --------- Data input ---------
-st.sidebar.header("Yorumlar")
-uploaded = st.sidebar.file_uploader("CSV yükle (sütunlar: urun, yorum)", type="csv")
+st.sidebar.header("Reviews")
+uploaded = st.sidebar.file_uploader("Upload a CSV (columns: urun, yorum)", type="csv")
 try:
     df = load_reviews(uploaded if uploaded else SAMPLE_CSV)
 except InvalidReviewFileError as e:
-    st.error(f"CSV dosyası okunamadı. Dosyada 'urun' ve 'yorum' sütunları olmalı. ({e})")
+    st.error(f"Could not read the CSV file. It must have 'urun' and 'yorum' columns. ({e})")
     st.stop()
 if not uploaded:
-    st.sidebar.info("Örnek veri kullanılıyor.")
+    st.sidebar.info("Using the sample data.")
 
 products = list_products(df)
 if len(products) < 2:
-    st.error("Karşılaştırma için CSV'de en az 2 farklı ürün olmalı.")
+    st.error("The CSV must contain at least 2 different products to compare.")
     st.stop()
 
 col_a, col_b = st.columns(2)
-name_a = col_a.selectbox("1. ürün", products, index=0)
-name_b = col_b.selectbox("2. ürün", products, index=1)
+name_a = col_a.selectbox("Product 1", products, index=0)
+name_b = col_b.selectbox("Product 2", products, index=1)
 if name_a == name_b:
-    st.warning("Karşılaştırma için iki farklı ürün seçin.")
+    st.warning("Select two different products to compare.")
     st.stop()
 
 # --------- Analysis ---------
 try:
     classify = get_classifier()
 except ModelNotFoundError:
-    st.error("Model bulunamadı. Önce src/core/train.py ile modeli eğitin ve "
-             "reviewsense-model klasörünü proje kök klasörüne koyun.")
+    st.error("Model not found. Train it with src/core/train.py and put the "
+             "reviewsense-model folder in the project root.")
     st.stop()
 
-with st.spinner("Yorumlar analiz ediliyor..."):
+with st.spinner("Analyzing reviews..."):
     result = compare_products(df, name_a, name_b, classify)
 res_a, res_b = result["a"], result["b"]
 
@@ -73,7 +72,7 @@ ui.comparison_report(result["report"])
 
 # --------- Complaint analysis ---------
 st.divider()
-st.subheader("🔍 Şikâyet Analizi")
+st.subheader("🔍 Complaint Analysis")
 for col, name, res in zip(st.columns(2), [name_a, name_b], [res_a, res_b]):
     with col:
         ui.complaint_section(name, res)
